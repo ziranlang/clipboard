@@ -1,14 +1,28 @@
 {
   "format": 1,
   "name": "ziran/clipboard",
-  "description": "Native plain-text clipboard bindings for Tao applications.",
+  "description": "Plain-text clipboard bindings and timed ownership for Tao applications.",
   "entries": {
     "clipboard": {
       "source": "clipboard.ts",
       "kind": "library"
+    },
+    "timed": {
+      "source": "timed.ts",
+      "kind": "library"
     }
   },
+  "dependencies": {
+    "ziran/host": "266c1f72836abb13d55dc711c30798beabb28dae"
+  },
   "hosts": {
-    "native": "native.json"
+    "native": "native.json",
+    "service": "service.json",
+    "link_service": true,
+    "include": [
+      "timed.c",
+      "timed-web.ts",
+      "java/TimedClipboard.java"
+    ]
   }
 }
