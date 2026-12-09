@@ -1,12 +1,12 @@
 {
   "bundle": {
     "file": "bundle.tar",
-    "sha256": "7cd14d69a62cd0476fce9db0e7bf1d8884b1e282a549515dc86d4572953a84bc"
+    "sha256": "83e598f2c8d79b543cda167c5094c5f6dde08b272013559a5841bb694de94228"
   },
-  "commit": "ca7fc2676c4df0c094d0a7b4f8c090085bd6c5d2",
+  "commit": "e1b4f070338f8fd8b09749058dd75b1356da4ad7",
   "dependencies": {
     "ziran/host": {
-      "commit": "266c1f72836abb13d55dc711c30798beabb28dae",
+      "commit": "e3b4f6b119b68353dfb2b474831194fca9949e1b",
       "source": "sibling:host"
     }
   },
@@ -76,7 +76,7 @@
   "format": 1,
   "hosts": {
     "files": {
-      "clipboard.c": "2540da227407f9ec9b98528f93022c07322ff8a578a5189bc03aa14049fa0333",
+      "clipboard.c": "af6662053a0c0a0f1f12e1a511fda41274c8b835b2120d3db35e509fab3e85b1",
       "java/TimedClipboard.java": "bfe661a66ef638a641b8b0001f2239d1ef83096e12c9bc9acbdf9fc9b91b6230",
       "native.json": "94c7e39fedbdeb57f0026d14101d7195281b90643e9351c6289c4d1f31281dd8",
       "service.json": "28ca7826be63577baad9b16cf846d6b8d8f041298066911bc9c8051554daff54",
@@ -89,8 +89,8 @@
   },
   "name": "ziran/clipboard",
   "toolchain": {
-    "commit": "1a059284ec251edfa8d3bcfc162030fd0c67c3d0",
-    "compiler_sha256": "4f0f125970f2e1a364e2ab611c3a9ca18dc7bed4359a3b8c8d39aa0eb25c7edb",
+    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
+    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
