@@ -11,6 +11,18 @@
 __attribute__((weak)) void platform_clipboard_write(const char *text);
 __attribute__((weak)) void platform_clipboard_read(void);
 __attribute__((weak)) const char *platform_clipboard_text(void);
+__attribute__((weak)) const char *platform_clipboard_read_sync(void);
+
+static const char *read_text(void) {
+  if (platform_clipboard_read_sync) {
+    return platform_clipboard_read_sync();
+  }
+  if (!platform_clipboard_read || !platform_clipboard_text) {
+    return "";
+  }
+  platform_clipboard_read();
+  return platform_clipboard_text();
+}
 
 static ZxValue method_write(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
@@ -29,11 +41,7 @@ static ZxValue method_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)fn;
   (void)args;
   (void)count;
-  if (!platform_clipboard_read || !platform_clipboard_text) {
-    return zx_utf8(r, "");
-  }
-  platform_clipboard_read();
-  const char *text = platform_clipboard_text();
+  const char *text = read_text();
   return text && *text ? zx_utf8(r, text) : zx_utf8(r, "");
 }
 
@@ -42,11 +50,7 @@ static ZxValue method_has(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   (void)fn;
   (void)args;
   (void)count;
-  if (!platform_clipboard_read || !platform_clipboard_text) {
-    return zx_boolean(0);
-  }
-  platform_clipboard_read();
-  const char *text = platform_clipboard_text();
+  const char *text = read_text();
   return zx_boolean(text && *text);
 }
 
