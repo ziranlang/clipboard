@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "ziran/clipboard",
+  "description": "Native plain-text clipboard bindings for Tao applications.",
+  "entries": {
+    "clipboard": {
+      "source": "clipboard.ts",
+      "kind": "library"
+    }
+  },
+  "hosts": {
+    "native": "native.json"
+  }
+}
