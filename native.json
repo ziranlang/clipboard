@@ -1,0 +1,7 @@
+{
+  "register": "zx_clipboard_register",
+  "native": {
+    "sources": ["clipboard.c"],
+    "packages": []
+  }
+}
