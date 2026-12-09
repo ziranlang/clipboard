@@ -1,10 +1,15 @@
 {
   "bundle": {
     "file": "bundle.tar",
-    "sha256": "9911153f292da986422f6fcdc114bbda34f28c39c19b123bd70472a7ff550174"
+    "sha256": "7cd14d69a62cd0476fce9db0e7bf1d8884b1e282a549515dc86d4572953a84bc"
   },
-  "commit": "a17d0ed94856ef7c3949b8066d574ec1b7dc4424",
-  "dependencies": {},
+  "commit": "ca7fc2676c4df0c094d0a7b4f8c090085bd6c5d2",
+  "dependencies": {
+    "ziran/host": {
+      "commit": "266c1f72836abb13d55dc711c30798beabb28dae",
+      "source": "sibling:host"
+    }
+  },
   "dirty": false,
   "entries": {
     "clipboard": {
@@ -39,21 +44,53 @@
       "kind": "library",
       "sha256": "4f47e49e383e0e330e1f839d1d8180ca7db75617298bdce94bc4503ee1a086ae",
       "source": "clipboard.ts"
+    },
+    "timed": {
+      "api": {
+        "entry": -1,
+        "functions": 1,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "timedClipboard",
+                "type": "(arg0?: string) => string | void"
+              }
+            ],
+            "id": "timed.ts"
+          }
+        ],
+        "services": [
+          "clipboard"
+        ],
+        "view": -1
+      },
+      "file": "timed.zx",
+      "interface": "timed.zx.d.ts",
+      "interface_sha256": "cda0a88d93a7b3456efdf0fe64a12f3b5d5ebffe642e89694e1323c072262283",
+      "kind": "library",
+      "sha256": "a8d14010d432728a796c2a846b74d60029574e1193bf09843193399a520d5dc5",
+      "source": "timed.ts"
     }
   },
   "format": 1,
   "hosts": {
     "files": {
       "clipboard.c": "2540da227407f9ec9b98528f93022c07322ff8a578a5189bc03aa14049fa0333",
-      "native.json": "94c7e39fedbdeb57f0026d14101d7195281b90643e9351c6289c4d1f31281dd8"
+      "java/TimedClipboard.java": "bfe661a66ef638a641b8b0001f2239d1ef83096e12c9bc9acbdf9fc9b91b6230",
+      "native.json": "94c7e39fedbdeb57f0026d14101d7195281b90643e9351c6289c4d1f31281dd8",
+      "service.json": "28ca7826be63577baad9b16cf846d6b8d8f041298066911bc9c8051554daff54",
+      "timed-web.ts": "916fd065a04e0db723d3e6e7cf6d9d4667baf2474896b3bfd67ba136576ffe2f",
+      "timed.c": "b1c057eb4ee8a9f1a18b4051d0bebac91619c9aeeccd1ce81c07d795f892cef6"
     },
+    "link_service": true,
     "native": "native.json",
-    "service": null
+    "service": "service.json"
   },
   "name": "ziran/clipboard",
   "toolchain": {
-    "commit": "228c0359e4b04470554fd22543ed10c06c416f51",
-    "compiler_sha256": "92c603e3f1365203606878d9afd2947346f487a46ee66cd834b4427530241799",
+    "commit": "1a059284ec251edfa8d3bcfc162030fd0c67c3d0",
+    "compiler_sha256": "4f0f125970f2e1a364e2ab611c3a9ca18dc7bed4359a3b8c8d39aa0eb25c7edb",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
