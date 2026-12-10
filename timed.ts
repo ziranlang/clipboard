@@ -1,3 +1,3 @@
-import { service } from "ziran/host";
+import { service } from "ziran";
 
 export const timedClipboard = service("clipboard");
