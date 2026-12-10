@@ -15,7 +15,7 @@
     "timed-web.ts": "916fd065a04e0db723d3e6e7cf6d9d4667baf2474896b3bfd67ba136576ffe2f",
     "timed.c": "b1c057eb4ee8a9f1a18b4051d0bebac91619c9aeeccd1ce81c07d795f892cef6",
     "timed.ts": "ad0d04ef0dce41936b3c2ecdfc2b20a862eb287b7f452d597a3f4117e08c24c8",
-    "zx-package.json": "0d19cb82ed9196f26446863e106ca5cda6d81cee657a86be29cec12c91bd76ed"
+    "zx-package.json": "d21e54f524373a996efff2ef9c3d459702577b2602a39a7a4963fdfba91f47f7"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -83,5 +83,16 @@
     }
   ],
   "scope": "The typed entries write, read and test plain text through the UI platform's clipboard, offer timed ownership through the host clipboard service on Linux, Android and browsers, and keep copied text available after a command-line program exits on X11. The detached supervisor loads Xlib at run time, takes CLIPBOARD with a server timestamp, confirms ownership, answers UTF8_STRING, STRING, TEXT and TARGETS requests, exits when another owner takes the selection, and releases the selection after its expiry only while it still owns it.",
-  "verification": "Local checks built a command-line program with this module under AddressSanitizer and UndefinedBehaviorSanitizer and ran it on a private X display. The copied text was readable after the program exited and TARGETS listed the four targets. After a two-second expiry the clipboard was empty and no supervisor remained. A replacement by another program ended the supervisor at once and kept the replacement, including past the expiry time. Without DISPLAY the call returned false. Sanitizer logs from both processes stayed empty."
+  "verification": "Local checks built a command-line program with this module under AddressSanitizer and UndefinedBehaviorSanitizer and ran it on a private X display. The copied text was readable after the program exited and TARGETS listed the four targets. After a two-second expiry the clipboard was empty and no supervisor remained. A replacement by another program ended the supervisor at once and kept the replacement, including past the expiry time. Without DISPLAY the call returned false. Sanitizer logs from both processes stayed empty.",
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "05855075bd394a2311a7bcd4c650e6e199d0c3c8",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
+    }
+  ]
 }

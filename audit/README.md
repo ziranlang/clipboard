@@ -62,3 +62,6 @@ The Android and browser timed-clipboard providers were read but not exercised.
 [Reviewed detached supervisor](https://git.waozi.xyz/ziran/clipboard/src/commit/107fe9cc2fbe1c96f042e486a2b0c17099d8be7a/detached.c)
 [Reviewed C natives](https://git.waozi.xyz/ziran/clipboard/src/commit/107fe9cc2fbe1c96f042e486a2b0c17099d8be7a/clipboard.c)
 [Reviewed typed entry](https://git.waozi.xyz/ziran/clipboard/src/commit/107fe9cc2fbe1c96f042e486a2b0c17099d8be7a/clipboard.ts)
+
+The manifest follow-up at `05855075bd39` verified the description edit.
+All other manifest fields and reviewed source fingerprints matched.
