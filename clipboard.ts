@@ -1,20 +1,20 @@
-// Typed clipboard surface backed by the running UI platform.
+import { native } from "ziran";
 
-const writeBinding = native("clipboard.write") as (text: string) => unknown;
-const readBinding = native("clipboard.read") as () => unknown;
-const hasBinding = native("clipboard.hasText") as () => unknown;
+const writeBinding = native("clipboard.write") as (text: string) => boolean;
+const readBinding = native("clipboard.read") as () => string;
+const hasBinding = native("clipboard.hasText") as () => boolean;
 
 /** Copies text to the system clipboard; false without a UI platform. */
 export function write(text: string): boolean {
-  return (writeBinding(text) as boolean) === true;
+  return writeBinding(text);
 }
 
 /** Plain text from the system clipboard, or an empty string. */
 export function read(): string {
-  return (readBinding() as string) || "";
+  return readBinding();
 }
 
 /** Whether the system clipboard currently holds plain text. */
 export function hasText(): boolean {
-  return (hasBinding() as boolean) === true;
+  return hasBinding();
 }
