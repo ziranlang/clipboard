@@ -1,4 +1,4 @@
-// Clipboard bindings for Tao. The native UI platform owns the system
+// Clipboard bindings for Ziran. The native UI platform owns the system
 // clipboard; these bindings stay optional so headless builds still link.
 
 #include "zx/runtime.h"
