@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "module": "clipboard",
+  "audit_kind": "source-review",
+  "reviewer": "Claude-assisted internal review",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "107fe9cc2fbe1c96f042e486a2b0c17099d8be7a",
+  "source_files": {
+    "clipboard.c": "cab9614a3ce42f27d4f616a8c4a457dd34acc723f392f059c15c2ffc6daebb11",
+    "clipboard.ts": "b3bd4a944e35477046f65d820a5bf05a4c152402b1fb3e37bb5d23c6db94247b",
+    "detached.c": "b260703806b14e776bab25e166becfb0b8e35f58e450d2f07e38a18c94d9d4f5",
+    "java/TimedClipboard.java": "bfe661a66ef638a641b8b0001f2239d1ef83096e12c9bc9acbdf9fc9b91b6230",
+    "native.json": "c184700e4b6eed9682517903178464583c73d80e767cddc1429dd3b93c2634a3",
+    "service.json": "28ca7826be63577baad9b16cf846d6b8d8f041298066911bc9c8051554daff54",
+    "timed-web.ts": "916fd065a04e0db723d3e6e7cf6d9d4667baf2474896b3bfd67ba136576ffe2f",
+    "timed.c": "b1c057eb4ee8a9f1a18b4051d0bebac91619c9aeeccd1ce81c07d795f892cef6",
+    "timed.ts": "ad0d04ef0dce41936b3c2ecdfc2b20a862eb287b7f452d597a3f4117e08c24c8",
+    "zx-package.json": "0d19cb82ed9196f26446863e106ca5cda6d81cee657a86be29cec12c91bd76ed"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "CLIPBOARD-1",
+      "severity": "medium",
+      "status": "open",
+      "title": "Any X11 client can read text on the clipboard",
+      "files": [
+        "detached.c",
+        "clipboard.c",
+        "timed.c"
+      ],
+      "evidence": "X11 delivers the selection to every client that requests it while the supervisor or the UI platform owns it. The expiry bounds how long a copied secret stays available but does not limit who reads it.",
+      "recommendation": "Copy secrets only on request, use a short expiry, and prefer printing to a terminal in scripts."
+    },
+    {
+      "id": "CLIPBOARD-2",
+      "severity": "low",
+      "status": "open",
+      "title": "Copied text stays in the supervisor until it exits",
+      "files": [
+        "detached.c"
+      ],
+      "evidence": "The supervisor keeps its copy of the text in memory until expiry or loss of ownership, and Xlib and the X server keep their own copies of transferred data.",
+      "recommendation": "Pass the shortest expiry that fits the task."
+    },
+    {
+      "id": "CLIPBOARD-3",
+      "severity": "low",
+      "status": "open",
+      "title": "Large selections are not offered incrementally",
+      "files": [
+        "detached.c"
+      ],
+      "evidence": "The supervisor writes the whole text in one property change and does not implement INCR transfers, so requestors with small request limits may fail for texts near 64 KiB.",
+      "recommendation": "Use copyDetached for short texts such as passwords and tokens."
+    }
+  ],
+  "limitations": [
+    "Wayland clipboards are reached only through XWayland.",
+    "The UI platform providers that clipboard.c calls through weak symbols were outside this review.",
+    "The Android and browser timed-clipboard providers were read but not exercised."
+  ],
+  "quantum": {
+    "classification": "not-applicable",
+    "algorithms": [],
+    "notes": "The module moves plain text. It performs no cryptography."
+  },
+  "references": [
+    {
+      "title": "Reviewed detached supervisor",
+      "url": "https://git.waozi.xyz/ziran/clipboard/src/commit/107fe9cc2fbe1c96f042e486a2b0c17099d8be7a/detached.c",
+      "accessed_at": "2026-12-10"
+    },
+    {
+      "title": "Reviewed C natives",
+      "url": "https://git.waozi.xyz/ziran/clipboard/src/commit/107fe9cc2fbe1c96f042e486a2b0c17099d8be7a/clipboard.c",
+      "accessed_at": "2026-12-10"
+    },
+    {
+      "title": "Reviewed typed entry",
+      "url": "https://git.waozi.xyz/ziran/clipboard/src/commit/107fe9cc2fbe1c96f042e486a2b0c17099d8be7a/clipboard.ts",
+      "accessed_at": "2026-12-10"
+    }
+  ],
+  "scope": "The typed entries write, read and test plain text through the UI platform's clipboard, offer timed ownership through the host clipboard service on Linux, Android and browsers, and keep copied text available after a command-line program exits on X11. The detached supervisor loads Xlib at run time, takes CLIPBOARD with a server timestamp, confirms ownership, answers UTF8_STRING, STRING, TEXT and TARGETS requests, exits when another owner takes the selection, and releases the selection after its expiry only while it still owns it.",
+  "verification": "Local checks built a command-line program with this module under AddressSanitizer and UndefinedBehaviorSanitizer and ran it on a private X display. The copied text was readable after the program exited and TARGETS listed the four targets. After a two-second expiry the clipboard was empty and no supervisor remained. A replacement by another program ended the supervisor at once and kept the replacement, including past the expiry time. Without DISPLAY the call returned false. Sanitizer logs from both processes stayed empty."
+}
