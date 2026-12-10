@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/clipboard",
-  "description": "Plain-text clipboard bindings and timed ownership for Tao applications.",
+  "description": "Copy and paste plain text, including text that clears itself after a while.",
   "entries": {
     "clipboard": {
       "source": "clipboard.ts",
