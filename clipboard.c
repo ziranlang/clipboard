@@ -1,10 +1,10 @@
-// Clipboard bindings for Ziran. The native UI platform owns the system
-// clipboard; these bindings stay optional so headless builds still link.
+// The UI platform owns the clipboard. Names remain weak so a headless
+// program can still use the detached X11 clipboard operation.
 
-#include "zx/runtime.h"
+#include "commands.h"
+#include "services.h"
 
 #include <stdlib.h>
-#include <string.h>
 
 /* The X11 and Android platforms provide these; a headless native build
    leaves the weak references unresolved and the module reports empty. */
@@ -26,9 +26,7 @@ static const char *read_text(void) {
   return platform_clipboard_text();
 }
 
-static ZxValue method_write(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  (void)fn;
+static ZxValue write_text(ZxRuntime *r, const ZxValue *args, size_t count) {
   if (!platform_clipboard_write) {
     return zx_boolean(0);
   }
@@ -38,27 +36,7 @@ static ZxValue method_write(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_boolean(1);
 }
 
-static ZxValue method_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                           size_t count) {
-  (void)fn;
-  (void)args;
-  (void)count;
-  const char *text = read_text();
-  return text && *text ? zx_utf8(r, text) : zx_utf8(r, "");
-}
-
-static ZxValue method_has(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  (void)r;
-  (void)fn;
-  (void)args;
-  (void)count;
-  const char *text = read_text();
-  return zx_boolean(text && *text);
-}
-
-static ZxValue method_copy_detached(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                    size_t count) {
-  (void)fn;
+static ZxValue copy_detached(ZxRuntime *r, const ZxValue *args, size_t count) {
   if (count != 2 || args[0].type != ZX_STRING || args[1].type != ZX_NUMBER ||
       !(args[1].number >= 0 && args[1].number <= 86400000) ||
       args[0].heap->length > 65536) {
@@ -76,10 +54,32 @@ static ZxValue method_copy_detached(ZxRuntime *r, ZxValue fn, const ZxValue *arg
   return zx_boolean(copied);
 }
 
-void zx_clipboard_register(ZxRuntime *r, void *host) {
-  (void)host;
-  zx_register_native(r, "clipboard.write", method_write);
-  zx_register_native(r, "clipboard.read", method_read);
-  zx_register_native(r, "clipboard.hasText", method_has);
-  zx_register_native(r, "clipboard.copyDetached", method_copy_detached);
+static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
+  (void)state;
+  if (request.type != ZX_ARRAY || !request.heap->length ||
+      request.heap->items[0].type != ZX_NUMBER) {
+    return zx_void();
+  }
+  const ZxValue *items = request.heap->items;
+  const ZxValue *args = items + 1;
+  size_t count = request.heap->length - 1;
+  double command = items[0].number;
+  if (command == CLIPBOARD_WRITE) {
+    return write_text(r, args, count);
+  }
+  if (command == CLIPBOARD_READ || command == CLIPBOARD_HAS_TEXT) {
+    const char *text = read_text();
+    if (command == CLIPBOARD_HAS_TEXT) {
+      return zx_boolean(text && *text);
+    }
+    return zx_utf8(r, text && *text ? text : "");
+  }
+  if (command == CLIPBOARD_COPY_DETACHED) {
+    return copy_detached(r, args, count);
+  }
+  return zx_void();
+}
+
+void zx_clipboard_prepare_values(ZxRuntime *r) {
+  zx_register_value_service(r, "clipboard", call, NULL, NULL);
 }

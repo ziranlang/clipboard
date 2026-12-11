@@ -6,9 +6,9 @@ TypeScript applications. Headless native builds leave the platform references
 unresolved, and the module then reports empty results instead of failing to
 link.
 
-- Sources: `clipboard.c` (C natives), `clipboard.ts` (typed surface).
-- Registration: `zx_clipboard_register` binds `clipboard.write`,
-  `clipboard.read` and `clipboard.hasText`.
+The typed entries compile `client.c` to ZX. The Linux service calls the
+platform clipboard. The timed string service remains available on Linux,
+Android and the browser.
 
 `copyDetached(text, clearMilliseconds)` lets a command-line program on X11
 leave text on the clipboard after it exits. It starts a detached supervisor

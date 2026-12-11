@@ -1,3 +1,5 @@
-import { service } from "ziran";
+import { clipboard_timed } from "./client.c";
 
-export const timedClipboard = service("clipboard");
+export const timedClipboard = clipboard_timed as (
+  request: string
+) => string | undefined;

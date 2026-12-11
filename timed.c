@@ -19,6 +19,8 @@ void zx_timed_clipboard_prepare(ZxRuntime *runtime, void *platform) {
 #include <string.h>
 #include <time.h>
 
+void zx_clipboard_prepare_values(ZxRuntime *);
+
 __attribute__((weak)) void platform_clipboard_write(const char *);
 __attribute__((weak)) unsigned long platform_clipboard_revision(void);
 __attribute__((weak)) int platform_clipboard_clear_revision(unsigned long);
@@ -110,5 +112,6 @@ void zx_timed_clipboard_prepare(ZxRuntime *runtime, void *platform) {
     zx_error("cannot initialize clipboard");
   }
   zx_register_service(runtime, "clipboard", call, clipboard, close_clipboard);
+  zx_clipboard_prepare_values(runtime);
 }
 #endif
