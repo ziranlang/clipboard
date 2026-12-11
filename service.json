@@ -1,6 +1,27 @@
 {
   "prepare": "zx_timed_clipboard_prepare",
-  "native": { "sources": ["timed.c", "clipboard.c", "detached.c"] },
-  "android": { "sources": ["timed.c"], "java": ["java/TimedClipboard.java"] },
-  "web": "timed-web.ts"
+  "native": {
+    "sources": [
+      "timed.c",
+      "clipboard.c",
+      "detached.c"
+    ]
+  },
+  "android": {
+    "sources": [
+      "timed.c"
+    ],
+    "java": [
+      "java/TimedClipboard.java"
+    ]
+  },
+  "web": "timed-web.ts",
+  "windows": {
+    "sources": [
+      "windows.c"
+    ],
+    "libraries": [
+      "user32"
+    ]
+  }
 }

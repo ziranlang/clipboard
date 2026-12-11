@@ -22,7 +22,8 @@
       "commands.h",
       "timed.c",
       "timed-web.ts",
-      "java/TimedClipboard.java"
+      "java/TimedClipboard.java",
+      "windows.c"
     ]
   }
 }

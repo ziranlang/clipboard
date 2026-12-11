@@ -18,3 +18,8 @@ program takes the clipboard, and after `clearMilliseconds` it gives up the
 clipboard only while it still owns it. `0` keeps the text until another owner
 replaces it. It returns false without `DISPLAY`, without Xlib or when ownership
 fails. Text is limited to 64 KiB and both processes clear their copies.
+
+Windows uses the native Unicode clipboard for `write`, `read` and `hasText`.
+The timed string service clears only its own clipboard sequence, including
+on disposal; text copied by another application is preserved. `copyDetached`
+is specific to the X11 ownership protocol and returns false on Windows.
