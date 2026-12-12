@@ -1,7 +1,7 @@
-#include "../host/services.h"
+#include "services.h"
 
 #ifdef __ANDROID__
-#include "../host/android.h"
+#include "android.h"
 
 static ZxValue call(ZxRuntime *runtime, void *service, ZxValue request) {
   return zx_java_call(runtime, service, request);
