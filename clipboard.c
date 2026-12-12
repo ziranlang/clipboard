@@ -15,6 +15,11 @@ __attribute__((weak)) const char *platform_clipboard_read_sync(void);
 
 int zx_clipboard_copy_detached(const char *text, size_t length, long long clear_ms);
 
+void *zx_clipboard_root(void);
+void zx_clipboard_root_close(void *);
+ZxValue zx_clipboard_files(ZxRuntime *, void *, ClipboardCommand, const ZxValue *,
+                           size_t);
+
 static const char *read_text(void) {
   if (platform_clipboard_read_sync) {
     return platform_clipboard_read_sync();
@@ -55,7 +60,6 @@ static ZxValue copy_detached(ZxRuntime *r, const ZxValue *args, size_t count) {
 }
 
 static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
-  (void)state;
   if (request.type != ZX_ARRAY || !request.heap->length ||
       request.heap->items[0].type != ZX_NUMBER) {
     return zx_void();
@@ -77,9 +81,14 @@ static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
   if (command == CLIPBOARD_COPY_DETACHED) {
     return copy_detached(r, args, count);
   }
+  if (command >= CLIPBOARD_FILE_CAPABILITIES && command <= CLIPBOARD_FILE_DROP &&
+      command == (int)command) {
+    return zx_clipboard_files(r, state, (ClipboardCommand)command, args, count);
+  }
   return zx_void();
 }
 
 void zx_clipboard_prepare_values(ZxRuntime *r) {
-  zx_register_value_service(r, "clipboard", call, NULL, NULL);
+  zx_register_value_service(r, "clipboard", call, zx_clipboard_root(),
+                            zx_clipboard_root_close);
 }

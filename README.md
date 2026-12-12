@@ -23,3 +23,34 @@ Windows uses the native Unicode clipboard for `write`, `read` and `hasText`.
 The timed string service clears only its own clipboard sequence, including
 on disposal; text copied by another application is preserved. `copyDetached`
 is specific to the X11 ownership protocol and returns false on Windows.
+
+## Files and drag and drop
+
+Import `ziran/clipboard/clipboard`. Call `fileCapabilities()` when mounting a
+file view to check `read`, `write`, `drag` and `drop` and subscribe the window
+to complete drop batches. A first `readDrop()` also subscribes. Windows with
+no subscriber keep the original individual path delivery. File operations
+require the Linux X11 UI provider and a configured `ZX_NAMESPACE_ROOT`.
+Browser and headless clients report unavailable capabilities.
+
+- `writeFiles(paths, "copy")` or `writeFiles(paths, "cut")` owns the selection
+  until replacement or window close. `readFiles()` returns `paths`, `action`
+  and zero coordinates. The consumer performs the requested file operation.
+- Call `startDrag(paths)` once during a primary-button drag. Success means the
+  drag started. Escape cancels it. Xdnd transfers offer copy only. A receiver
+  can poll `readDrop()` on each frame for one batch with window-local `x` and
+  `y` coordinates. Up to eight batches are queued.
+- Pass absolute namespace paths through unchanged in both directions. The
+  provider converts local file URIs using the same reversible byte escaping
+  as namespace. An outside-root, remote, missing or symbolic-link entry fails
+  the whole batch. The namespace root itself cannot be transferred.
+- Results carry `ok`. Failures include `error` and `message`. `empty` means
+  there is no pending batch or available file list. A host without a file
+  provider returns `unsupported` for valid operations.
+
+The version 1 file commands preserve the existing text command numbers.
+Portable C99 code in ZX handles GNOME copied-files, KDE cut intent and URI
+list framing. The platform owns selections, handles incremental transfers and
+negotiates targets. A batch is limited to 1024 references and a 1 MiB URI
+list. Only references cross this interface. File bytes, conflict handling and
+move completion belong to the receiving filesystem operation.

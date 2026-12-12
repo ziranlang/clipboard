@@ -10,3 +10,13 @@ export declare function clipboard_copy_detached(
 ): boolean;
 
 export declare function clipboard_timed(request: string): string | undefined;
+
+export declare function clipboard_file_capabilities(): unknown;
+
+export declare function clipboard_write_files(paths: string[], action: string): unknown;
+
+export declare function clipboard_read_files(): unknown;
+
+export declare function clipboard_start_drag(paths: string[]): unknown;
+
+export declare function clipboard_read_drop(): unknown;

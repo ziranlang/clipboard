@@ -45,3 +45,154 @@ zx_value clipboard_copy_detached(zx_value text, zx_value clear_milliseconds) {
 zx_value clipboard_timed(zx_value request) {
   return zxv_call1(zxv_service("clipboard"), request);
 }
+
+static zx_value file_error(const char *name, const char *message) {
+  zx_value result = zxv_object();
+  zxv_set(result, zxv_string("ok"), zxv_boolean(0));
+  zxv_set(result, zxv_string("error"), zxv_string(name));
+  zxv_set(result, zxv_string("message"), zxv_string(message));
+  return result;
+}
+
+static zx_value files_call(ClipboardCommand command, zx_value a, zx_value b,
+                           zx_value c) {
+  zx_value args[] = {zxv_number(CLIPBOARD_FILES_VERSION), a, b, c};
+  zx_value value = host_call(command, args, 4);
+  if (zxv_equal(value, zxv_undefined())) {
+    return file_error("unsupported", "File transfers are not supported on this host");
+  }
+  return value;
+}
+
+static zx_value files_query(ClipboardCommand command) {
+  return files_call(command, zxv_undefined(), zxv_undefined(), zxv_undefined());
+}
+
+zx_value clipboard_file_capabilities(void) {
+  zx_value flags = files_query(CLIPBOARD_FILE_CAPABILITIES);
+  int bits = zxv_is_number(flags) ? (int)zxv_as_number(flags) : 0;
+  zx_value result = zxv_object();
+  zxv_set(result, zxv_string("read"), zxv_boolean((bits & CLIPBOARD_CAN_READ) != 0));
+  zxv_set(result, zxv_string("write"), zxv_boolean((bits & CLIPBOARD_CAN_WRITE) != 0));
+  zxv_set(result, zxv_string("drop"), zxv_boolean((bits & CLIPBOARD_CAN_DROP) != 0));
+  zxv_set(result, zxv_string("drag"), zxv_boolean((bits & CLIPBOARD_CAN_DRAG) != 0));
+  return result;
+}
+
+static zx_value offer(zx_value paths, zx_value action, int drag) {
+  int cut = zxv_equal(action, zxv_string("cut"));
+  if (!zxv_is_array(paths) || !zxv_length(paths) ||
+      (!cut && !zxv_equal(action, zxv_string("copy")))) {
+    return file_error("invalid", "Expected a file list and copy or cut action");
+  }
+  if (zxv_length(paths) > CLIPBOARD_FILE_LIMIT) {
+    return file_error("limit", "Too many files");
+  }
+  for (int i = 0; i < zxv_length(paths); i++) {
+    zx_value path = zxv_get(paths, zxv_number(i));
+    if (!zxv_is_string(path) || zxv_length(path) < 2 || zxv_length(path) > 16383 ||
+        zxv_char_code(path, 0) != '/') {
+      return file_error("invalid", "Expected absolute namespace paths");
+    }
+  }
+  zx_value uris =
+      files_call(CLIPBOARD_EXPORT_URIS, paths, zxv_undefined(), zxv_undefined());
+  if (!zxv_is_array(uris)) {
+    return uris;
+  }
+  zx_value list =
+      zxv_concat(zxv_method1(uris, "join", zxv_string("\r\n")), zxv_string("\r\n"));
+  if (zxv_length(list) > CLIPBOARD_URI_LIMIT) {
+    return file_error("limit", "File list is too large");
+  }
+  zx_value copied = zxv_concat(zxv_concat(action, zxv_char('\n')),
+                               zxv_method1(uris, "join", zxv_char('\n')));
+  return files_call(drag ? CLIPBOARD_FILE_DRAG : CLIPBOARD_OFFER_FILES, list, copied,
+                    zxv_boolean(cut));
+}
+
+zx_value clipboard_write_files(zx_value paths, zx_value action) {
+  return offer(paths, action, 0);
+}
+
+zx_value clipboard_start_drag(zx_value paths) {
+  return offer(paths, zxv_string("copy"), 1);
+}
+
+/* Parse the GNOME action header or URI-list lines before asking the OS to
+ * translate individual local URIs. Never return a partially mapped batch. */
+static zx_value receive_files(ClipboardCommand command) {
+  zx_value response = files_query(command);
+  if (!zxv_is_array(response)) {
+    return response;
+  }
+  zx_value text = zxv_get(response, zxv_number(0));
+  zx_value format = zxv_get(response, zxv_number(1));
+  if (zxv_length(response) != 4 || !zxv_is_string(text) || !zxv_is_number(format) ||
+      !(zxv_as_number(format) == 0 || zxv_as_number(format) == 1 ||
+        zxv_as_number(format) == 2) ||
+      !zxv_is_number(zxv_get(response, zxv_number(2))) ||
+      !zxv_is_number(zxv_get(response, zxv_number(3)))) {
+    return file_error("protocol", "Invalid file selection");
+  }
+  int gnome = zxv_as_number(format) == 1;
+  if (zxv_length(text) > CLIPBOARD_URI_LIMIT + (gnome ? 5 : 0)) {
+    return file_error("limit", "File list is too large");
+  }
+  zx_value action = zxv_as_number(format) == 2 ? zxv_string("cut") : zxv_string("copy");
+  zx_value uris = zxv_array();
+  int length = (int)zxv_length(text);
+  int offset = 0;
+  while (offset < length) {
+    int next = (int)zxv_as_number(
+        zxv_method2(text, "indexOf", zxv_char('\n'), zxv_number(offset)));
+    if (next < 0) {
+      next = length;
+    }
+    int end = next;
+    if (end > offset && zxv_char_code(text, end - 1) == '\r') {
+      end--;
+    }
+    if (gnome && offset == 0) {
+      action = zxv_method2(text, "slice", zxv_number(0), zxv_number(end));
+      if (!zxv_equal(action, zxv_string("copy")) &&
+          !zxv_equal(action, zxv_string("cut"))) {
+        return file_error("invalid", "Invalid file action");
+      }
+    } else if (end > offset && zxv_char_code(text, offset) != '#') {
+      if (zxv_length(uris) >= CLIPBOARD_FILE_LIMIT || end - offset > 16384) {
+        return file_error("limit", "File list is too large");
+      }
+      zx_value uri = zxv_method2(text, "slice", zxv_number(offset), zxv_number(end));
+      if (zxv_as_number(zxv_method1(uri, "indexOf", zxv_char('\r'))) >= 0 ||
+          zxv_as_number(zxv_method1(uri, "indexOf", zxv_char(0))) >= 0) {
+        return file_error("invalid", "Invalid file URI");
+      }
+      zxv_set(uris, zxv_number(zxv_length(uris)), uri);
+    }
+    offset = next + 1;
+  }
+  if (!zxv_length(uris)) {
+    return file_error("empty", "No files in selection");
+  }
+  zx_value paths =
+      files_call(CLIPBOARD_IMPORT_URIS, uris, zxv_undefined(), zxv_undefined());
+  if (!zxv_is_array(paths)) {
+    return paths;
+  }
+  zx_value result = zxv_object();
+  zxv_set(result, zxv_string("ok"), zxv_boolean(1));
+  zxv_set(result, zxv_string("action"), action);
+  zxv_set(result, zxv_string("paths"), paths);
+  zxv_set(result, zxv_string("x"), zxv_get(response, zxv_number(2)));
+  zxv_set(result, zxv_string("y"), zxv_get(response, zxv_number(3)));
+  return result;
+}
+
+zx_value clipboard_read_files(void) {
+  return receive_files(CLIPBOARD_READ_FILES);
+}
+
+zx_value clipboard_read_drop(void) {
+  return receive_files(CLIPBOARD_FILE_DROP);
+}

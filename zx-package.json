@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/clipboard",
-  "description": "Copy and paste plain text, including text that clears itself after a while.",
+  "description": "Exchange text and rooted file selections with the desktop, including copy, cut and drop actions.",
   "entries": {
     "clipboard": {
       "source": "clipboard.ts",
@@ -13,7 +13,8 @@
     }
   },
   "dependencies": {
-    "ziran/host": "e57f8eab328a2a61b244deef35ed7f96610405d7"
+    "ziran/host": "f5316f787fccd628b9b097276ca3917a27f82851",
+    "ziran/namespace": "latest"
   },
   "hosts": {
     "service": "service.json",

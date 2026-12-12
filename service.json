@@ -4,8 +4,10 @@
     "sources": [
       "timed.c",
       "clipboard.c",
-      "detached.c"
-    ]
+      "detached.c",
+      "files.c"
+    ],
+    "packages": ["glib-2.0"]
   },
   "android": {
     "sources": [
