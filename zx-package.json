@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/clipboard",
+  "license": "BSD-3-Clause",
   "description": "Exchange text and rooted file selections with the desktop, including copy, cut and drop actions.",
   "entries": {
     "clipboard": {
@@ -25,5 +26,6 @@
       "java/TimedClipboard.java",
       "windows.c"
     ]
-  }
+  },
+  "assets": ["LICENSE"]
 }
