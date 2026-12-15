@@ -20,3 +20,7 @@ export declare function clipboard_read_files(): unknown;
 export declare function clipboard_start_drag(paths: string[]): unknown;
 
 export declare function clipboard_read_drop(): unknown;
+
+export declare function clipboard_text_begin(text: string | null): unknown;
+
+export declare function clipboard_text_result(): unknown;

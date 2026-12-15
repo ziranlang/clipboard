@@ -12,6 +12,17 @@ static zx_value host_call(ClipboardCommand operation, const zx_value *args,
   return zxv_call1(zxv_value_service("clipboard"), request);
 }
 
+// Native text operations finish synchronously. Browser permission prompts
+// complete asynchronously, with null indicating that a result is pending.
+zx_value clipboard_text_begin(zx_value text) {
+  return zxv_is_string(text) ? host_call(CLIPBOARD_TEXT_WRITE, &text, 1)
+                             : host_call(CLIPBOARD_TEXT_READ, NULL, 0);
+}
+
+zx_value clipboard_text_result(void) {
+  return host_call(CLIPBOARD_TEXT_RESULT, NULL, 0);
+}
+
 zx_value clipboard_write(zx_value text) {
   return zxv_boolean(zxv_equal(host_call(CLIPBOARD_WRITE, &text, 1), zxv_boolean(1)));
 }

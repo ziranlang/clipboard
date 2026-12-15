@@ -8,6 +8,23 @@ export function prepare() {
   let sequence = 0;
   let currentRevision = 0;
   let disposed = false;
+  let transfer: boolean | string | null | undefined;
+
+  async function transferText(value?: string) {
+    try {
+      const result =
+        value === undefined
+          ? await navigator.clipboard.readText()
+          : await navigator.clipboard.writeText(value).then(() => true);
+      if (!disposed) {
+        transfer = result;
+      }
+    } catch {
+      if (!disposed) {
+        transfer = false;
+      }
+    }
+  }
 
   async function clear(id: number, value: string) {
     try {
@@ -44,6 +61,33 @@ export function prepare() {
   }
 
   return {
+    callValue(request: unknown) {
+      if (disposed || !Array.isArray(request)) {
+        return undefined;
+      }
+      const [command, text] = request;
+      // ClipboardCommand in commands.h. Consume each completed read once.
+      if (command === 11) {
+        const result = transfer;
+        if (result !== null) {
+          transfer = undefined;
+        }
+        return result;
+      }
+      if (command !== 12 && command !== 13) {
+        return undefined;
+      }
+      if (
+        transfer === null ||
+        !navigator.clipboard ||
+        (command === 12 && typeof text !== "string")
+      ) {
+        return false;
+      }
+      transfer = null;
+      void transferText(command === 12 ? text : undefined);
+      return null;
+    },
     call(text: string): string {
       if (
         disposed ||
@@ -87,6 +131,7 @@ export function prepare() {
     },
     dispose() {
       disposed = true;
+      transfer = undefined;
       if (timer !== undefined) {
         clearTimeout(timer);
       }

@@ -68,10 +68,11 @@ static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
   const ZxValue *args = items + 1;
   size_t count = request.heap->length - 1;
   double command = items[0].number;
-  if (command == CLIPBOARD_WRITE) {
+  if (command == CLIPBOARD_WRITE || command == CLIPBOARD_TEXT_WRITE) {
     return write_text(r, args, count);
   }
-  if (command == CLIPBOARD_READ || command == CLIPBOARD_HAS_TEXT) {
+  if (command == CLIPBOARD_READ || command == CLIPBOARD_TEXT_READ ||
+      command == CLIPBOARD_HAS_TEXT) {
     const char *text = read_text();
     if (command == CLIPBOARD_HAS_TEXT) {
       return zx_boolean(text && *text);

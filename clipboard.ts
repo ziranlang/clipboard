@@ -1,4 +1,6 @@
 import {
+  clipboard_text_begin,
+  clipboard_text_result,
   clipboard_copy_detached,
   clipboard_file_capabilities,
   clipboard_write_files,
@@ -59,3 +61,9 @@ export const readFiles = clipboard_read_files as () => FileTransfer;
 export const startDrag = clipboard_start_drag as (paths: string[]) => FileOffer;
 /** Poll one incoming batch, with window-local coordinates. */
 export const readDrop = clipboard_read_drop as () => FileTransfer;
+
+/** Start a single text transfer from a user gesture. Pass null to paste.
+ * Poll while pending. A string is read text, true confirms a write. */
+export type TextResult = string | boolean | null | undefined;
+export const beginText = clipboard_text_begin as (text: string | null) => TextResult;
+export const textResult = clipboard_text_result as () => TextResult;

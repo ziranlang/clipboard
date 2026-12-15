@@ -10,6 +10,11 @@ The typed entries compile `client.c` to ZX. The Linux service calls the
 platform clipboard. The timed string service remains available on Linux,
 Android and the browser.
 
+`beginText(text)` starts a copy and `beginText(null)` starts a paste from a
+user gesture. Linux returns a result immediately. For pending browser requests,
+poll `textResult()` while the result is `null`. A string is pasted text, `true`
+confirms a write and `false` indicates failure. Only one transfer may be pending.
+
 `copyDetached(text, clearMilliseconds)` lets a command-line program on X11
 leave text on the clipboard after it exits. It starts a detached supervisor
 that loads Xlib at run time, owns CLIPBOARD and answers `UTF8_STRING`,
