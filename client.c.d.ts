@@ -24,3 +24,7 @@ export declare function clipboard_read_drop(): unknown;
 export declare function clipboard_text_begin(text: string | null): unknown;
 
 export declare function clipboard_text_result(): unknown;
+
+export declare function clipboard_begin_paste(): unknown;
+
+export declare function clipboard_paste_result(): unknown;

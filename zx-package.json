@@ -2,10 +2,10 @@
   "format": 1,
   "name": "ziran/clipboard",
   "license": "BSD-3-Clause",
-  "description": "Exchange text and rooted file selections with the desktop, including copy, cut and drop actions.",
+  "description": "Paste PNG images and text, and exchange rooted file selections with copy, cut and drop actions.",
   "entries": {
     "clipboard": {
-      "source": "clipboard.ts",
+      "source": "api.c",
       "kind": "library"
     },
     "timed": {

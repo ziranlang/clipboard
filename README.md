@@ -1,14 +1,31 @@
 # clipboard
 
-Clipboard bindings for Ziran. The native UI platform (X11, Android) owns the
-system clipboard; this module exposes plain-text write, read and has-text to
-TypeScript applications. Headless native builds leave the platform references
-unresolved, and the module then reports empty results instead of failing to
-link.
+Import `ziran/clipboard/clipboard` for clipboard operations. The typed C99
+entry `api.c` links the portable client in `client.c` into the ZX image.
+Linux uses the window's X11 selection provider. The timed string service
+remains available on Linux, Android and the browser.
 
-The typed entries compile `client.c` to ZX. The Linux service calls the
-platform clipboard. The timed string service remains available on Linux,
-Android and the browser.
+## Paste
+
+Call `beginPaste()` from a user gesture. If the result is `null`, poll
+`pasteResult()` on subsequent frames until it completes. Serialize paste
+with `beginText` and use the matching poll function. A completed result
+is consumed once. Polling an idle provider reports `empty`.
+
+- `{ok:true, kind:"image", path}` selects `image/png` even when text is also
+  offered. On Linux the absolute path names a new mode-0600 PNG in the system
+  temporary directory. A successful file survives clipboard and VM disposal.
+  Remove it when all consumers finish, or leave it to OS temporary cleanup.
+  In browsers the path resolves once through the same VM's `takeDroppedFile`.
+  This mounts a real `File` without synthesizing a drop event. The registry
+  retains at most 32 outstanding files, including drops. PNG transfers are
+  limited to 64 MiB. The provider checks the signature without decoding pixels.
+- `{ok:true, kind:"files", paths}` returns X11 file selections using the
+  namespace rules below. File selections take priority over text.
+- `{ok:true, kind:"text", text}` returns plain text unchanged.
+- `{ok:false, error, message}` reports empty content, an unsupported format or
+  host, or a failed transfer. Browser reads require the Clipboard API and
+  permission. A failed image read does not paste an accompanying caption.
 
 `beginText(text)` starts a copy and `beginText(null)` starts a paste from a
 user gesture. Linux returns a result immediately. For pending browser requests,

@@ -2,13 +2,55 @@ const done = '{"state":"done"}';
 const pending = '{"state":"pending"}';
 const error = '{"state":"error"}';
 
-export function prepare() {
+type Host = { mountFile(file: File): string };
+type Paste = [string, string];
+
+export function prepare(host?: Host) {
   let state = done;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sequence = 0;
   let currentRevision = 0;
   let disposed = false;
   let transfer: boolean | string | null | undefined;
+
+  let paste: Paste | null | undefined;
+
+  async function readPaste(): Promise<Paste> {
+    try {
+      const items = await navigator.clipboard.read();
+      const image = items.find((item) => item.types.includes("image/png"));
+      if (image) {
+        if (!host?.mountFile) {
+          return ["unsupported", "Clipboard file mounting is unavailable"];
+        }
+        const blob = await image.getType("image/png");
+        if (blob.size > 64 * 1024 * 1024) {
+          return ["limit", "Clipboard image is too large"];
+        }
+        const signature = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+        if (blob.size <= 8 || signature.join() !== "137,80,78,71,13,10,26,10") {
+          return ["invalid", "Invalid clipboard PNG"];
+        }
+        if (disposed) {
+          return ["unavailable", "Clipboard closed"];
+        }
+        const file = new File([blob], "clipboard.png", { type: "image/png" });
+        return ["image", host.mountFile(file)];
+      }
+      const text = items.find((item) => item.types.includes("text/plain"));
+      if (text) {
+        return ["text", await (await text.getType("text/plain")).text()];
+      }
+      return items.some((item) => item.types.length > 0)
+        ? ["unsupported", "Unsupported clipboard content"]
+        : ["empty", "Clipboard is empty"];
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "NotAllowedError") {
+        return ["denied", "Clipboard access denied"];
+      }
+      return ["unavailable", "Clipboard transfer failed"];
+    }
+  }
 
   async function transferText(value?: string) {
     try {
@@ -67,6 +109,28 @@ export function prepare() {
       }
       const [command, text] = request;
       // ClipboardCommand in commands.h. Consume each completed read once.
+      if (command === 14) {
+        if (transfer !== undefined || paste !== undefined) {
+          return ["unavailable", "Clipboard transfer already active"];
+        }
+        if (!navigator.clipboard?.read) {
+          return ["unsupported", "Clipboard read is unavailable"];
+        }
+        paste = null;
+        void readPaste().then((result) => {
+          if (!disposed) {
+            paste = result;
+          }
+        });
+        return null;
+      }
+      if (command === 15) {
+        const result = paste;
+        if (result !== null) {
+          paste = undefined;
+        }
+        return result === undefined ? ["empty", "No pending paste"] : result;
+      }
       if (command === 11) {
         const result = transfer;
         if (result !== null) {
@@ -78,6 +142,7 @@ export function prepare() {
         return undefined;
       }
       if (
+        paste !== undefined ||
         transfer === null ||
         !navigator.clipboard ||
         (command === 12 && typeof text !== "string")
@@ -131,6 +196,7 @@ export function prepare() {
     },
     dispose() {
       disposed = true;
+      paste = undefined;
       transfer = undefined;
       if (timer !== undefined) {
         clearTimeout(timer);

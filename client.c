@@ -132,8 +132,7 @@ zx_value clipboard_start_drag(zx_value paths) {
 
 /* Parse the GNOME action header or URI-list lines before asking the OS to
  * translate individual local URIs. Never return a partially mapped batch. */
-static zx_value receive_files(ClipboardCommand command) {
-  zx_value response = files_query(command);
+static zx_value receive_files(zx_value response) {
   if (!zxv_is_array(response)) {
     return response;
   }
@@ -201,9 +200,57 @@ static zx_value receive_files(ClipboardCommand command) {
 }
 
 zx_value clipboard_read_files(void) {
-  return receive_files(CLIPBOARD_READ_FILES);
+  return receive_files(files_query(CLIPBOARD_READ_FILES));
 }
 
 zx_value clipboard_read_drop(void) {
-  return receive_files(CLIPBOARD_FILE_DROP);
+  return receive_files(files_query(CLIPBOARD_FILE_DROP));
+}
+
+/* Both providers return a kind/value pair, or the existing four-field file
+ * selection. Keep parsing, empty text and public result shapes in ZX. */
+static zx_value paste_call(ClipboardCommand command) {
+  zx_value response = host_call(command, NULL, 0);
+  if (zxv_equal(response, zxv_undefined())) {
+    return file_error("unsupported", "Clipboard paste is not supported on this host");
+  }
+  if (zxv_equal(response, zxv_null())) {
+    return response;
+  }
+  if (zxv_is_array(response) && zxv_length(response) == 4) {
+    zx_value files = receive_files(response);
+    if (zxv_equal(zxv_get(files, zxv_string("ok")), zxv_boolean(1))) {
+      return zxv_record("ok", zxv_boolean(1), "kind", zxv_string("files"), "paths",
+                        zxv_get(files, zxv_string("paths")));
+    }
+    return files;
+  }
+  if (!zxv_is_array(response) || zxv_length(response) != 2 ||
+      !zxv_is_string(zxv_get(response, zxv_number(0))) ||
+      !zxv_is_string(zxv_get(response, zxv_number(1)))) {
+    return file_error("protocol", "Invalid clipboard response");
+  }
+  zx_value kind = zxv_get(response, zxv_number(0));
+  zx_value value = zxv_get(response, zxv_number(1));
+  if (zxv_equal(kind, zxv_string("text"))) {
+    if (!zxv_length(value)) {
+      return file_error("empty", "Clipboard is empty");
+    }
+    return zxv_record("ok", zxv_boolean(1), "kind", kind, "text", value);
+  }
+  if (zxv_equal(kind, zxv_string("image"))) {
+    if (zxv_length(value) < 2 || zxv_char_code(value, 0) != '/') {
+      return file_error("protocol", "Invalid clipboard image path");
+    }
+    return zxv_record("ok", zxv_boolean(1), "kind", kind, "path", value);
+  }
+  return zxv_record("ok", zxv_boolean(0), "error", kind, "message", value);
+}
+
+zx_value clipboard_begin_paste(void) {
+  return paste_call(CLIPBOARD_PASTE);
+}
+
+zx_value clipboard_paste_result(void) {
+  return paste_call(CLIPBOARD_PASTE_RESULT);
 }

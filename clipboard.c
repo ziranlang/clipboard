@@ -1,10 +1,16 @@
+#define _GNU_SOURCE 1
 // The UI platform owns the clipboard. Names remain weak so a headless
 // program can still use the detached X11 clipboard operation.
 
 #include "commands.h"
 #include "services.h"
 
+#include <errno.h>
+#include <fcntl.h>
+#include <glib.h>
 #include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 /* The X11 and Android platforms provide these; a headless native build
    leaves the weak references unresolved and the module reports empty. */
@@ -12,6 +18,9 @@ __attribute__((weak)) void platform_clipboard_write(const char *text);
 __attribute__((weak)) void platform_clipboard_read(void);
 __attribute__((weak)) const char *platform_clipboard_text(void);
 __attribute__((weak)) const char *platform_clipboard_read_sync(void);
+
+__attribute__((weak)) const char *platform_clipboard_paste(const char **, size_t *,
+                                                           int *);
 
 int zx_clipboard_copy_detached(const char *text, size_t length, long long clear_ms);
 
@@ -59,6 +68,73 @@ static ZxValue copy_detached(ZxRuntime *r, const ZxValue *args, size_t count) {
   return zx_boolean(copied);
 }
 
+static ZxValue paste_pair(ZxRuntime *r, const char *kind, const char *value) {
+  ZxValue result[] = {zx_utf8(r, kind), zx_utf8(r, value)};
+  return zx_array(r, result, 2);
+}
+
+/* A consumer may keep using the pathname after the clipboard or VM closes.
+ * Only incomplete writes are removed here. mkostemps creates a private file. */
+static ZxValue stage_png(ZxRuntime *r, const char *bytes, size_t length) {
+  static const unsigned char signature[] = {137, 80, 78, 71, 13, 10, 26, 10};
+  if (length <= sizeof signature || memcmp(bytes, signature, sizeof signature)) {
+    return paste_pair(r, "invalid", "Invalid clipboard PNG");
+  }
+  char *path = g_build_filename(g_get_tmp_dir(), "clipboard-XXXXXX.png", NULL);
+  int fd = g_path_is_absolute(path) ? mkostemps(path, 4, O_CLOEXEC) : -1;
+  if (fd < 0) {
+    g_free(path);
+    return paste_pair(r, "io", "Cannot create clipboard image");
+  }
+  size_t offset = 0;
+  while (offset < length) {
+    ssize_t n = write(fd, bytes + offset, length - offset);
+    if (n < 0 && errno == EINTR) {
+      continue;
+    }
+    if (n <= 0) {
+      break;
+    }
+    offset += (size_t)n;
+  }
+  int complete = close(fd) == 0 && offset == length;
+  if (!complete) {
+    unlink(path);
+  }
+  ZxValue result = complete ? paste_pair(r, "image", path)
+                            : paste_pair(r, "io", "Cannot save clipboard image");
+  g_free(path);
+  return result;
+}
+
+static ZxValue paste(ZxRuntime *r) {
+  if (!platform_clipboard_paste) {
+    return zx_void();
+  }
+  const char *bytes = NULL;
+  size_t length = 0;
+  int format = 0;
+  const char *kind = platform_clipboard_paste(&bytes, &length, &format);
+  if (!strcmp(kind, "image")) {
+    return stage_png(r, bytes, length);
+  }
+  if (!strcmp(kind, "files")) {
+    ZxValue result[] = {zx_utf8(r, bytes), zx_number(format), zx_number(0),
+                        zx_number(0)};
+    return zx_array(r, result, 4);
+  }
+  if (!strcmp(kind, "text")) {
+    return paste_pair(r, kind, bytes ? bytes : "");
+  }
+  if (!strcmp(kind, "empty")) {
+    return paste_pair(r, kind, "Clipboard is empty");
+  }
+  if (!strcmp(kind, "unsupported")) {
+    return paste_pair(r, kind, "Unsupported clipboard content");
+  }
+  return paste_pair(r, "unavailable", "Clipboard transfer failed");
+}
+
 static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
   if (request.type != ZX_ARRAY || !request.heap->length ||
       request.heap->items[0].type != ZX_NUMBER) {
@@ -78,6 +154,12 @@ static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
       return zx_boolean(text && *text);
     }
     return zx_utf8(r, text && *text ? text : "");
+  }
+  if (command == CLIPBOARD_PASTE) {
+    return paste(r);
+  }
+  if (command == CLIPBOARD_PASTE_RESULT) {
+    return paste_pair(r, "empty", "No pending paste");
   }
   if (command == CLIPBOARD_COPY_DETACHED) {
     return copy_detached(r, args, count);
