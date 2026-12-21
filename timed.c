@@ -13,7 +13,7 @@ void zx_timed_clipboard_prepare(ZxRuntime *runtime, void *platform) {
                       zx_java_dispose);
 }
 #else
-#include "zx/json.h"
+#include "../json/host.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,8 +60,7 @@ static ZxValue call(ZxRuntime *runtime, void *state, ZxValue request) {
       !platform_clipboard_clear_revision) {
     return zx_utf8(runtime, "{\"state\":\"error\"}");
   }
-  ZxValue parsed = zx_json_parse(runtime, request, 1);
-  ZxValue body = field(runtime, parsed, "value");
+  ZxValue body = ziran_json_host_read(runtime, request).value;
   ZxValue command = field(runtime, body, "command");
   if (equals(command, "tick")) {
     if (clipboard->deadline != 0 && now() >= clipboard->deadline) {

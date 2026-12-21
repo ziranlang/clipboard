@@ -1,7 +1,7 @@
 #include "commands.h"
 #include "services.h"
 #include "platform/windows/host.h"
-#include "zx/json.h"
+#include "../json/host.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -63,8 +63,8 @@ static ZxValue timed_call(ZxRuntime *r, void *state, ZxValue request) {
   Clipboard *clipboard = state;
   const char *reply = "{\"state\":\"error\"}";
   if (request.type != ZX_STRING || request.heap->length > 25000) return zx_utf8(r, reply);
-  ZxValue parsed = zx_json_parse(r, request, 1);
-  ZxValue body = field(r, parsed, "value"), command = field(r, body, "command");
+  ZxValue body = ziran_json_host_read(r, request).value,
+          command = field(r, body, "command");
   if (equals(command, "tick")) {
     if (clipboard->deadline && GetTickCount64() >= clipboard->deadline) {
       zx_windows_clipboard_clear(clipboard->revision);
