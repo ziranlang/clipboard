@@ -1,6 +1,35 @@
 #include <ziran_value.h>
 
 static void zx_module_init(void) {
+  zxv_type_source(
+      "export type FileAction = \"copy\" | \"cut\";\n"
+      "export type FileCapabilities = { read: boolean; write: boolean; drop: "
+      "boolean; drag: boolean; };\n"
+      "export type FileError = { ok: false; error: \"invalid\" | "
+      "\"unsupported\" | \"unavailable\" | \"denied\" | \"missing\" | \"empty\" "
+      "| \"limit\" | \"protocol\" | \"io\"; message: string; };\n"
+      "export type FileOffer = { ok: true; } | FileError;\n"
+      "export type FileTransfer = { ok: true; paths: string[]; action: "
+      "FileAction; x: number; y: number; } | FileError;\n"
+      "export type TextResult = string | boolean | null | undefined;\n"
+      "export type PasteResult = null | FileError | { ok: true; kind: \"text\"; "
+      "text: string; } | { ok: true; kind: \"image\"; path: string; } | { ok: "
+      "true; kind: \"files\"; paths: string[]; };\n"
+      "export declare const write: (text: string) => boolean;\n"
+      "export declare const read: () => string;\n"
+      "export declare const hasText: () => boolean;\n"
+      "export declare const copyDetached: (text: string, clearMilliseconds: "
+      "number) => boolean;\n"
+      "export declare const fileCapabilities: () => FileCapabilities;\n"
+      "export declare const writeFiles: (paths: string[], action: FileAction) "
+      "=> FileOffer;\n"
+      "export declare const readFiles: () => FileTransfer;\n"
+      "export declare const startDrag: (paths: string[]) => FileOffer;\n"
+      "export declare const readDrop: () => FileTransfer;\n"
+      "export declare const beginText: (text: string | null) => TextResult;\n"
+      "export declare const textResult: () => TextResult;\n"
+      "export declare const beginPaste: () => PasteResult;\n"
+      "export declare const pasteResult: () => PasteResult;\n");
   zxv_export("write", zxv_import("./client.c", "clipboard_write"));
   zxv_export("read", zxv_import("./client.c", "clipboard_read"));
   zxv_export("hasText", zxv_import("./client.c", "clipboard_has_text"));

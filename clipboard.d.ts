@@ -1,26 +1,58 @@
 // Generated from the ZX01 image descriptor table.
-export declare function pasteResult(): any;
+export type PasteResult =
+  | null
+  | FileError
+  | { ok: true; kind: "text"; text: string }
+  | { ok: true; kind: "image"; path: string }
+  | { ok: true; kind: "files"; paths: string[] };
+export type FileError = {
+  ok: false;
+  error:
+    | "invalid"
+    | "unsupported"
+    | "unavailable"
+    | "denied"
+    | "missing"
+    | "empty"
+    | "limit"
+    | "protocol"
+    | "io";
+  message: string;
+};
+export type TextResult = string | boolean | null | undefined;
+export type FileTransfer =
+  { ok: true; paths: string[]; action: FileAction; x: number; y: number } | FileError;
+export type FileAction = "copy" | "cut";
+export type FileOffer = { ok: true } | FileError;
+export type FileCapabilities = {
+  read: boolean;
+  write: boolean;
+  drop: boolean;
+  drag: boolean;
+};
 
-export declare function beginPaste(): any;
+export declare function pasteResult(): PasteResult;
 
-export declare function textResult(): any;
+export declare function beginPaste(): PasteResult;
 
-export declare function beginText(arg0: any): any;
+export declare function textResult(): TextResult;
 
-export declare function readDrop(): any;
+export declare function beginText(arg0: string | null): TextResult;
 
-export declare function startDrag(arg0: any): any;
+export declare function readDrop(): FileTransfer;
 
-export declare function readFiles(): any;
+export declare function startDrag(arg0: string[]): FileOffer;
 
-export declare function writeFiles(arg0: any, arg1: any): any;
+export declare function readFiles(): FileTransfer;
 
-export declare function fileCapabilities(): any;
+export declare function writeFiles(arg0: string[], arg1: FileAction): FileOffer;
 
-export declare function copyDetached(arg0: any, arg1: any): any;
+export declare function fileCapabilities(): FileCapabilities;
 
-export declare function hasText(): any;
+export declare function copyDetached(arg0: string, arg1: number): boolean;
 
-export declare function read(): any;
+export declare function hasText(): boolean;
 
-export declare function write(arg0: any): any;
+export declare function read(): string;
+
+export declare function write(arg0: string): boolean;
