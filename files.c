@@ -10,7 +10,7 @@ __attribute__((weak)) int platform_file_offer(const char *, const char *, int);
 __attribute__((weak)) const char *platform_file_read(int *);
 __attribute__((weak)) int platform_file_drag(const char *);
 __attribute__((weak)) void platform_file_enable_drops(void);
-__attribute__((weak)) char *platform_file_drop(int *, int *);
+__attribute__((weak)) char *platform_file_drop_action(int *, int *, int *);
 
 typedef struct {
   int fd;
@@ -166,7 +166,7 @@ ZxValue zx_clipboard_files(ZxRuntime *r, void *state, ClipboardCommand command,
     if (platform_file_drag) {
       capabilities |= CLIPBOARD_CAN_DRAG;
     }
-    if (platform_file_drop && platform_file_enable_drops) {
+    if (platform_file_drop_action && platform_file_enable_drops) {
       platform_file_enable_drops();
       capabilities |= CLIPBOARD_CAN_DROP;
     }
@@ -200,10 +200,12 @@ ZxValue zx_clipboard_files(ZxRuntime *r, void *state, ClipboardCommand command,
   int format = 0, x = 0, y = 0;
   char *drop = NULL;
   const char *text = NULL;
-  if (command == CLIPBOARD_FILE_DROP && platform_file_drop &&
+  if (command == CLIPBOARD_FILE_DROP && platform_file_drop_action &&
       platform_file_enable_drops) {
     platform_file_enable_drops();
-    text = drop = platform_file_drop(&x, &y);
+    int move = 0;
+    text = drop = platform_file_drop_action(&x, &y, &move);
+    format = move ? 2 : 0;
   } else if (command == CLIPBOARD_READ_FILES && platform_file_read) {
     text = platform_file_read(&format);
   } else {
