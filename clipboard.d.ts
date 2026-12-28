@@ -48,6 +48,10 @@ export declare function startDrag(arg0: string[]): FileOffer;
 
 export declare function readFiles(): FileTransfer;
 
+export declare function readLocations(): FileTransfer;
+
+export declare function writeLocations(arg0: string[], arg1: FileAction): FileOffer;
+
 export declare function writeFiles(arg0: string[], arg1: FileAction): FileOffer;
 
 export declare function fileCapabilities(): FileCapabilities;

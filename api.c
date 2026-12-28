@@ -25,6 +25,9 @@ static void zx_module_init(void) {
       "export declare const fileCapabilities: () => FileCapabilities;\n"
       "export declare const writeFiles: (paths: string[], action: FileAction) "
       "=> FileOffer;\n"
+      "export declare const writeLocations: (paths: string[], action: FileAction) => "
+      "FileOffer;\n"
+      "export declare const readLocations: () => FileTransfer;\n"
       "export declare const readFiles: () => FileTransfer;\n"
       "export declare const startDrag: (paths: string[]) => FileOffer;\n"
       "export declare const readDrop: () => DropTransfer;\n"
@@ -39,6 +42,8 @@ static void zx_module_init(void) {
   zxv_export("fileCapabilities",
              zxv_import("./client.c", "clipboard_file_capabilities"));
   zxv_export("writeFiles", zxv_import("./client.c", "clipboard_write_files"));
+  zxv_export("writeLocations", zxv_import("./client.c", "clipboard_write_locations"));
+  zxv_export("readLocations", zxv_import("./client.c", "clipboard_read_locations"));
   zxv_export("readFiles", zxv_import("./client.c", "clipboard_read_files"));
   zxv_export("startDrag", zxv_import("./client.c", "clipboard_start_drag"));
   zxv_export("readDrop", zxv_import("./client.c", "clipboard_read_drop"));

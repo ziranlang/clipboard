@@ -87,7 +87,26 @@ static int from_uri(ZxRuntime *r, ZxValue value, const char *base,
   return error;
 }
 
-static ZxValue map_files(ZxRuntime *r, FileRoot *root, ZxValue list, int importing) {
+/* Opt-in desktop references only. Never send a password or let a URI inject
+ * another line into the GNOME or text/uri-list selection. */
+static gboolean server_reference(const char *text) {
+  if (!text || strpbrk(text, "\r\n\t ") || !g_utf8_validate(text, -1, NULL)) {
+    return FALSE;
+  }
+  g_autoptr(GUri) uri = g_uri_parse(text, G_URI_FLAGS_HAS_PASSWORD, NULL);
+  if (!uri || g_uri_get_password(uri) || g_uri_get_query(uri) ||
+      g_uri_get_fragment(uri) || !g_uri_get_host(uri) || !*g_uri_get_host(uri)) {
+    return FALSE;
+  }
+  const char *schemes[] = {"smb", "sftp", "ftp",    "ftps",    "dav", "davs",
+                           "afp", "nfs",  "dav+sd", "davs+sd", NULL};
+  const char *path = g_uri_get_path(uri);
+  return path && *path && strcmp(path, "/") &&
+         g_strv_contains(schemes, g_uri_get_scheme(uri));
+}
+
+static ZxValue map_files(ZxRuntime *r, FileRoot *root, ZxValue list, int importing,
+                         int locations) {
   if (list.type != ZX_ARRAY || !list.heap->length ||
       list.heap->length > CLIPBOARD_FILE_LIMIT) {
     return reply(r, "invalid", "Invalid file list");
@@ -103,6 +122,17 @@ static ZxValue map_files(ZxRuntime *r, FileRoot *root, ZxValue list, int importi
   size_t total = 0;
   for (size_t i = 0; i < list.heap->length; i++) {
     ZxValue item = list.heap->items[i];
+    if (locations && !strcmp(base, "/")) {
+      g_autofree char *reference = transfer_text(r, item, 8192);
+      if (server_reference(reference)) {
+        total += strlen(reference) + 2;
+        if (total > CLIPBOARD_URI_LIMIT) {
+          return reply(r, "limit", "File list is too large");
+        }
+        zx_set(r, output, zx_number(i), item);
+        continue;
+      }
+    }
     char path[ZX_FS_PATH_CAPACITY];
     int error = importing ? from_uri(r, item, base, path) : fs_decode(r, item, path);
     if (!error && (!path[0] || !path[1])) {
@@ -180,7 +210,8 @@ ZxValue zx_clipboard_files(ZxRuntime *r, void *state, ClipboardCommand command,
     return reply(r, "unavailable", "No configured namespace root");
   }
   if (command == CLIPBOARD_EXPORT_URIS || command == CLIPBOARD_IMPORT_URIS) {
-    return map_files(r, root, args[1], command == CLIPBOARD_IMPORT_URIS);
+    return map_files(r, root, args[1], command == CLIPBOARD_IMPORT_URIS,
+                     args[2].type == ZX_BOOLEAN && args[2].number);
   }
   if (command == CLIPBOARD_OFFER_FILES || command == CLIPBOARD_FILE_DRAG) {
     char *uris = transfer_text(r, args[1], CLIPBOARD_URI_LIMIT);

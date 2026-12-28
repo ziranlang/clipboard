@@ -58,6 +58,7 @@ Browser and headless clients report unavailable capabilities.
 - `writeFiles(paths, "copy")` or `writeFiles(paths, "cut")` owns the selection
   until replacement or window close. `readFiles()` returns `paths`, `action`
   and zero coordinates. The consumer performs the requested file operation.
+- `writeLocations(paths, action)` and `readLocations()` opt into remote references on a full Linux desktop (`ZX_NAMESPACE_ROOT=/`). They accept local paths and password-free SMB, SFTP, FTP, FTPS, DAV, DAVS, AFP and NFS item URIs, including DAV service discovery. No server is contacted by the clipboard provider. `readFiles()` and `writeFiles()` remain local only. Run `sh tests/locations.sh` to test both scopes.
 - Call `startDrag(paths)` once during a primary-button drag. Success means the
   drag started. Escape cancels it. External Xdnd transfers offer copy only. Within
   the same window, Shift requests a move (`action: "cut"`) and Ctrl+Shift

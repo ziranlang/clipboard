@@ -90,7 +90,7 @@ zx_value clipboard_file_capabilities(void) {
   return result;
 }
 
-static zx_value offer(zx_value paths, zx_value action, int drag) {
+static zx_value offer(zx_value paths, zx_value action, int drag, int locations) {
   int cut = zxv_equal(action, zxv_string("cut"));
   if (!zxv_is_array(paths) || !zxv_length(paths) ||
       (!cut && !zxv_equal(action, zxv_string("copy")))) {
@@ -102,12 +102,12 @@ static zx_value offer(zx_value paths, zx_value action, int drag) {
   for (int i = 0; i < zxv_length(paths); i++) {
     zx_value path = zxv_get(paths, zxv_number(i));
     if (!zxv_is_string(path) || zxv_length(path) < 2 || zxv_length(path) > 16383 ||
-        zxv_char_code(path, 0) != '/') {
+        (!locations && zxv_char_code(path, 0) != '/')) {
       return file_error("invalid", "Expected absolute namespace paths");
     }
   }
   zx_value uris =
-      files_call(CLIPBOARD_EXPORT_URIS, paths, zxv_undefined(), zxv_undefined());
+      files_call(CLIPBOARD_EXPORT_URIS, paths, zxv_boolean(locations), zxv_undefined());
   if (!zxv_is_array(uris)) {
     return uris;
   }
@@ -123,16 +123,20 @@ static zx_value offer(zx_value paths, zx_value action, int drag) {
 }
 
 zx_value clipboard_write_files(zx_value paths, zx_value action) {
-  return offer(paths, action, 0);
+  return offer(paths, action, 0, 0);
+}
+
+zx_value clipboard_write_locations(zx_value paths, zx_value action) {
+  return offer(paths, action, 0, 1);
 }
 
 zx_value clipboard_start_drag(zx_value paths) {
-  return offer(paths, zxv_string("copy"), 1);
+  return offer(paths, zxv_string("copy"), 1, 0);
 }
 
 /* Parse the GNOME action header or URI-list lines before asking the OS to
  * translate individual local URIs. Never return a partially mapped batch. */
-static zx_value receive_files(zx_value response) {
+static zx_value receive_files(zx_value response, int locations) {
   if (!zxv_is_array(response)) {
     return response;
   }
@@ -188,7 +192,7 @@ static zx_value receive_files(zx_value response) {
     return file_error("empty", "No files in selection");
   }
   zx_value paths =
-      files_call(CLIPBOARD_IMPORT_URIS, uris, zxv_undefined(), zxv_undefined());
+      files_call(CLIPBOARD_IMPORT_URIS, uris, zxv_boolean(locations), zxv_undefined());
   if (!zxv_is_array(paths)) {
     return paths;
   }
@@ -202,11 +206,15 @@ static zx_value receive_files(zx_value response) {
 }
 
 zx_value clipboard_read_files(void) {
-  return receive_files(files_query(CLIPBOARD_READ_FILES));
+  return receive_files(files_query(CLIPBOARD_READ_FILES), 0);
+}
+
+zx_value clipboard_read_locations(void) {
+  return receive_files(files_query(CLIPBOARD_READ_FILES), 1);
 }
 
 zx_value clipboard_read_drop(void) {
-  return receive_files(files_query(CLIPBOARD_FILE_DROP));
+  return receive_files(files_query(CLIPBOARD_FILE_DROP), 0);
 }
 
 /* Both providers return a kind/value pair, or the existing four-field file
@@ -220,7 +228,7 @@ static zx_value paste_call(ClipboardCommand command) {
     return response;
   }
   if (zxv_is_array(response) && zxv_length(response) == 4) {
-    zx_value files = receive_files(response);
+    zx_value files = receive_files(response, 0);
     if (zxv_equal(zxv_get(files, zxv_string("ok")), zxv_boolean(1))) {
       return zxv_record("ok", zxv_boolean(1), "kind", zxv_string("files"), "paths",
                         zxv_get(files, zxv_string("paths")));
