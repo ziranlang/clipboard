@@ -59,7 +59,10 @@ Browser and headless clients report unavailable capabilities.
   until replacement or window close. `readFiles()` returns `paths`, `action`
   and zero coordinates. The consumer performs the requested file operation.
 - Call `startDrag(paths)` once during a primary-button drag. Success means the
-  drag started. Escape cancels it. External Xdnd transfers offer copy only. Within the same window, releasing with Shift alone requests a move (`action: "cut"`). The consumer performs the operation. A receiver
+  drag started. Escape cancels it. External Xdnd transfers offer copy only. Within
+  the same window, Shift requests a move (`action: "cut"`) and Ctrl+Shift
+  requests a symbolic link (`action: "link"`). The consumer performs the operation.
+  A receiver
   can poll `readDrop()` on each frame for one batch with window-local `x` and
   `y` coordinates. Up to eight batches are queued.
 - Pass absolute namespace paths through unchanged in both directions. The

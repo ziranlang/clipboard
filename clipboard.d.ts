@@ -20,10 +20,13 @@ export type FileError = {
   message: string;
 };
 export type TextResult = string | boolean | null | undefined;
-export type FileTransfer =
-  { ok: true; paths: string[]; action: FileAction; x: number; y: number } | FileError;
+export type DropTransfer =
+  | { ok: true; paths: string[]; action: FileAction | "link"; x: number; y: number }
+  | FileError;
 export type FileAction = "copy" | "cut";
 export type FileOffer = { ok: true } | FileError;
+export type FileTransfer =
+  { ok: true; paths: string[]; action: FileAction; x: number; y: number } | FileError;
 export type FileCapabilities = {
   read: boolean;
   write: boolean;
@@ -39,7 +42,7 @@ export declare function textResult(): TextResult;
 
 export declare function beginText(arg0: string | null): TextResult;
 
-export declare function readDrop(): FileTransfer;
+export declare function readDrop(): DropTransfer;
 
 export declare function startDrag(arg0: string[]): FileOffer;
 

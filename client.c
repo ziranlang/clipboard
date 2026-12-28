@@ -140,7 +140,7 @@ static zx_value receive_files(zx_value response) {
   zx_value format = zxv_get(response, zxv_number(1));
   if (zxv_length(response) != 4 || !zxv_is_string(text) || !zxv_is_number(format) ||
       !(zxv_as_number(format) == 0 || zxv_as_number(format) == 1 ||
-        zxv_as_number(format) == 2) ||
+        zxv_as_number(format) == 2 || zxv_as_number(format) == 3) ||
       !zxv_is_number(zxv_get(response, zxv_number(2))) ||
       !zxv_is_number(zxv_get(response, zxv_number(3)))) {
     return file_error("protocol", "Invalid file selection");
@@ -149,7 +149,9 @@ static zx_value receive_files(zx_value response) {
   if (zxv_length(text) > CLIPBOARD_URI_LIMIT + (gnome ? 5 : 0)) {
     return file_error("limit", "File list is too large");
   }
-  zx_value action = zxv_as_number(format) == 2 ? zxv_string("cut") : zxv_string("copy");
+  zx_value action = zxv_as_number(format) == 3   ? zxv_string("link")
+                    : zxv_as_number(format) == 2 ? zxv_string("cut")
+                                                 : zxv_string("copy");
   zx_value uris = zxv_array();
   int length = (int)zxv_length(text);
   int offset = 0;
