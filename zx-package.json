@@ -14,7 +14,7 @@
     }
   },
   "dependencies": {
-    "ziran/namespace": "629b998d83da5a364874f2fb6abf9fcc9192da9f",
+    "ziran/namespace": "294f7ee8037bbed0b78d7b3a0bb3289fbcc91e0c",
     "ziran/json": "e08032c50a003dc8671d9569d7e96a2fa93c32f9"
   },
   "hosts": {
