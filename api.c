@@ -12,7 +12,7 @@ static void zx_module_init(void) {
       "export type FileTransfer = { ok: true; paths: string[]; action: "
       "FileAction; x: number; y: number; } | FileError;\n"
       "export type DropTransfer = { ok: true; paths: string[]; action: "
-      "FileAction | \"link\"; x: number; y: number; } | FileError;\n"
+      "FileAction | \"link\"; save?: string; x: number; y: number; } | FileError;\n"
       "export type TextResult = string | boolean | null | undefined;\n"
       "export type PasteResult = null | FileError | { ok: true; kind: \"text\"; "
       "text: string; } | { ok: true; kind: \"image\"; path: string; } | { ok: "
@@ -34,6 +34,8 @@ static void zx_module_init(void) {
       "export declare const readFiles: () => FileTransfer;\n"
       "export declare const startDrag: (paths: string[]) => FileOffer;\n"
       "export declare const readDrop: () => DropTransfer;\n"
+      "export declare const acceptSaves: () => FileOffer;\n"
+      "export declare const saveDrop: (path: string | null) => FileOffer;\n"
       "export declare const beginText: (text: string | null) => TextResult;\n"
       "export declare const textResult: () => TextResult;\n"
       "export declare const beginPaste: () => PasteResult;\n"
@@ -53,6 +55,8 @@ static void zx_module_init(void) {
   zxv_export("readFiles", zxv_import("./client.c", "clipboard_read_files"));
   zxv_export("startDrag", zxv_import("./client.c", "clipboard_start_drag"));
   zxv_export("readDrop", zxv_import("./client.c", "clipboard_read_drop"));
+  zxv_export("acceptSaves", zxv_import("./client.c", "clipboard_accept_saves"));
+  zxv_export("saveDrop", zxv_import("./client.c", "clipboard_save_drop"));
   zxv_export("beginText", zxv_import("./client.c", "clipboard_text_begin"));
   zxv_export("textResult", zxv_import("./client.c", "clipboard_text_result"));
   zxv_export("beginPaste", zxv_import("./client.c", "clipboard_begin_paste"));

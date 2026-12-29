@@ -21,7 +21,14 @@ export type FileError = {
 };
 export type TextResult = string | boolean | null | undefined;
 export type DropTransfer =
-  | { ok: true; paths: string[]; action: FileAction | "link"; x: number; y: number }
+  | {
+      ok: true;
+      paths: string[];
+      action: FileAction | "link";
+      save?: string;
+      x: number;
+      y: number;
+    }
   | FileError;
 export type FileAction = "copy" | "cut";
 export type FileOffer = { ok: true } | FileError;
@@ -41,6 +48,10 @@ export declare function beginPaste(): PasteResult;
 export declare function textResult(): TextResult;
 
 export declare function beginText(arg0: string | null): TextResult;
+
+export declare function saveDrop(arg0: string | null): FileOffer;
+
+export declare function acceptSaves(): FileOffer;
 
 export declare function readDrop(): DropTransfer;
 

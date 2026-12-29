@@ -12,6 +12,8 @@ __attribute__((weak)) int platform_file_drag(const char *);
 __attribute__((weak)) void platform_file_enable_drops(void);
 __attribute__((weak)) char *platform_file_drop_kind(int *, int *, int *);
 __attribute__((weak)) char *platform_file_drop_action(int *, int *, int *);
+__attribute__((weak)) void platform_file_enable_saves(void);
+__attribute__((weak)) int platform_file_save(const char *);
 
 typedef struct {
   int fd;
@@ -176,6 +178,42 @@ static ZxValue map_files(ZxRuntime *r, FileRoot *root, ZxValue list, int importi
   return output;
 }
 
+/* Give the source of a direct save the URI of a new file, or decline without one. */
+static ZxValue save_drop(ZxRuntime *r, FileRoot *root, ZxValue target) {
+  if (target.type != ZX_STRING) {
+    platform_file_save(NULL);
+    return reply(r, NULL, NULL);
+  }
+  char path[ZX_FS_PATH_CAPACITY], proc[64], base[ZX_FS_PATH_CAPACITY];
+  int error = fs_decode(r, target, path);
+  char *slash = error ? NULL : strrchr(path, '/');
+  if (!slash || !slash[1]) {
+    platform_file_save(NULL);
+    return reply(r, "invalid", "Invalid destination");
+  }
+  snprintf(proc, sizeof proc, "/proc/self/fd/%d", root->fd);
+  ssize_t size = readlink(proc, base, sizeof base - 1);
+  g_autofree char *folder = g_strndup(path, (gsize)(slash - path + (slash == path)));
+  int fd = size > 0 ? fs_open_rooted(root->fd, folder) : -1;
+  struct stat found;
+  if (fd < 0 || !fstatat(fd, slash + 1, &found, AT_SYMLINK_NOFOLLOW)) {
+    int exists = fd >= 0;
+    if (exists) {
+      close(fd);
+    }
+    platform_file_save(NULL);
+    return exists ? reply(r, "invalid", "A file with this name already exists")
+                  : reply(r, "denied", "Destination folder is not accessible");
+  }
+  close(fd);
+  base[size] = 0;
+  g_autofree char *absolute = g_build_filename(base, path, NULL);
+  g_autofree char *uri = g_filename_to_uri(absolute, NULL, NULL);
+  return uri && platform_file_save(uri)
+             ? reply(r, NULL, NULL)
+             : reply(r, "unavailable", "The other application ended the drag");
+}
+
 ZxValue zx_clipboard_files(ZxRuntime *r, void *state, ClipboardCommand command,
                            const ZxValue *args, size_t count) {
   FileRoot *root = state;
@@ -209,6 +247,16 @@ ZxValue zx_clipboard_files(ZxRuntime *r, void *state, ClipboardCommand command,
   if (root->fd < 0) {
     return reply(r, "unavailable", "No configured namespace root");
   }
+  if (command == CLIPBOARD_ACCEPT_SAVES || command == CLIPBOARD_SAVE_DROP) {
+    if (!platform_file_enable_saves || !platform_file_save) {
+      return zx_void();
+    }
+    if (command == CLIPBOARD_SAVE_DROP) {
+      return save_drop(r, root, args[1]);
+    }
+    platform_file_enable_saves();
+    return reply(r, NULL, NULL);
+  }
   if (command == CLIPBOARD_EXPORT_URIS || command == CLIPBOARD_IMPORT_URIS) {
     return map_files(r, root, args[1], command == CLIPBOARD_IMPORT_URIS,
                      args[2].type == ZX_BOOLEAN && args[2].number);
@@ -238,7 +286,7 @@ ZxValue zx_clipboard_files(ZxRuntime *r, void *state, ClipboardCommand command,
     int action = 0;
     text = drop = platform_file_drop_kind ? platform_file_drop_kind(&x, &y, &action)
                                           : platform_file_drop_action(&x, &y, &action);
-    format = action == 2 ? 3 : action == 1 ? 2 : 0;
+    format = action > 2 ? action + 1 : action == 2 ? 3 : action == 1 ? 2 : 0;
   } else if (command == CLIPBOARD_READ_FILES && platform_file_read) {
     text = platform_file_read(&format);
   } else {

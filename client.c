@@ -160,10 +160,19 @@ static zx_value receive_files(zx_value response, int locations) {
   zx_value format = zxv_get(response, zxv_number(1));
   if (zxv_length(response) != 4 || !zxv_is_string(text) || !zxv_is_number(format) ||
       !(zxv_as_number(format) == 0 || zxv_as_number(format) == 1 ||
-        zxv_as_number(format) == 2 || zxv_as_number(format) == 3) ||
+        zxv_as_number(format) == 2 || zxv_as_number(format) == 3 ||
+        zxv_as_number(format) == 4 || zxv_as_number(format) == 5) ||
       !zxv_is_number(zxv_get(response, zxv_number(2))) ||
       !zxv_is_number(zxv_get(response, zxv_number(3)))) {
     return file_error("protocol", "Invalid file selection");
+  }
+  if (zxv_as_number(format) == 5) {
+    return file_error("io", "The other application could not save its file here");
+  }
+  if (zxv_as_number(format) == 4) {
+    return zxv_record("ok", zxv_boolean(1), "action", zxv_string("copy"), "paths",
+                      zxv_array(), "save", text, "x", zxv_get(response, zxv_number(2)),
+                      "y", zxv_get(response, zxv_number(3)));
   }
   int gnome = zxv_as_number(format) == 1;
   if (zxv_length(text) > CLIPBOARD_URI_LIMIT + (gnome ? 5 : 0)) {
@@ -231,6 +240,19 @@ zx_value clipboard_read_locations(void) {
 
 zx_value clipboard_read_drop(void) {
   return receive_files(files_query(CLIPBOARD_FILE_DROP), 0);
+}
+
+zx_value clipboard_accept_saves(void) {
+  return files_query(CLIPBOARD_ACCEPT_SAVES);
+}
+
+zx_value clipboard_save_drop(zx_value path) {
+  if (!zxv_equal(path, zxv_null()) &&
+      (!zxv_is_string(path) || zxv_length(path) < 2 || zxv_length(path) > 16383 ||
+       zxv_char_code(path, 0) != '/')) {
+    return file_error("invalid", "Expected an absolute namespace path or null");
+  }
+  return files_call(CLIPBOARD_SAVE_DROP, path, zxv_undefined(), zxv_undefined());
 }
 
 /* Both providers return a kind/value pair, or the existing four-field file

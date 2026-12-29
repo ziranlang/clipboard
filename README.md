@@ -75,6 +75,12 @@ Browser and headless clients report unavailable capabilities.
   A receiver
   can poll `readDrop()` on each frame for one batch with window-local `x` and
   `y` coordinates. Up to eight batches are queued.
+- Archive managers and browsers can offer a file that does not exist yet
+  (X11 `XdndDirectSave0`). Call `acceptSaves()` to receive such drops. `readDrop()`
+  then returns an empty `paths` and the suggested file name in `save`. Answer every
+  one with `saveDrop(path)`, an absolute namespace path to a new file in an existing
+  folder, or `saveDrop(null)` to decline. The other application writes the file, and
+  some do so after the drag ends. If it fails, a later `readDrop()` returns `io`.
 - Pass absolute namespace paths through unchanged in both directions. The
   provider converts local file URIs using the same reversible byte escaping
   as namespace. An outside-root, remote, missing or symbolic-link entry fails

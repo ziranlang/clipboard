@@ -187,7 +187,8 @@ static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
   if (command == CLIPBOARD_COPY_DETACHED) {
     return copy_detached(r, args, count);
   }
-  if (command >= CLIPBOARD_FILE_CAPABILITIES && command <= CLIPBOARD_FILE_DROP &&
+  if (((command >= CLIPBOARD_FILE_CAPABILITIES && command <= CLIPBOARD_FILE_DROP) ||
+       command == CLIPBOARD_ACCEPT_SAVES || command == CLIPBOARD_SAVE_DROP) &&
       command == (int)command) {
     return zx_clipboard_files(r, state, (ClipboardCommand)command, args, count);
   }
