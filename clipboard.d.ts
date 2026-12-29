@@ -20,6 +20,7 @@ export type FileError = {
   message: string;
 };
 export type TextResult = string | boolean | null | undefined;
+export type FileOffer = { ok: true } | FileError;
 export type DropTransfer =
   | {
       ok: true;
@@ -31,7 +32,6 @@ export type DropTransfer =
     }
   | FileError;
 export type FileAction = "copy" | "cut";
-export type FileOffer = { ok: true } | FileError;
 export type FileTransfer =
   { ok: true; paths: string[]; action: FileAction; x: number; y: number } | FileError;
 export type FileCapabilities = {
