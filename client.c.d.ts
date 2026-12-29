@@ -1,5 +1,11 @@
 export declare function clipboard_write(text: string): boolean;
 
+export declare function clipboard_write_html(text: string, html: string): boolean;
+
+export declare function clipboard_write_primary(text: string): boolean;
+
+export declare function clipboard_read_primary(): string | null;
+
 export declare function clipboard_read(): string;
 
 export declare function clipboard_has_text(): boolean;

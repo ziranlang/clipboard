@@ -18,6 +18,9 @@ __attribute__((weak)) void platform_clipboard_write(const char *text);
 __attribute__((weak)) void platform_clipboard_read(void);
 __attribute__((weak)) const char *platform_clipboard_text(void);
 __attribute__((weak)) const char *platform_clipboard_read_sync(void);
+__attribute__((weak)) int platform_clipboard_write_html(const char *, const char *);
+__attribute__((weak)) int platform_primary_write(const char *);
+__attribute__((weak)) const char *platform_primary_read_sync(void);
 
 __attribute__((weak)) const char *platform_clipboard_paste(const char **, size_t *,
                                                            int *);
@@ -144,6 +147,26 @@ static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
   const ZxValue *args = items + 1;
   size_t count = request.heap->length - 1;
   double command = items[0].number;
+  if (command == CLIPBOARD_READ_PRIMARY && !count && platform_primary_read_sync) {
+    const char *text = platform_primary_read_sync();
+    return text ? zx_utf8(r, text) : zx_void();
+  }
+  if (command == CLIPBOARD_WRITE_PRIMARY || command == CLIPBOARD_WRITE_HTML) {
+    int rich = command == CLIPBOARD_WRITE_HTML;
+    if (count != (size_t)(1 + rich) || args[0].type != ZX_STRING ||
+        (rich ? !platform_clipboard_write_html || args[1].type != ZX_STRING
+              : !platform_primary_write)) {
+      return zx_boolean(0);
+    }
+    char *text = zx_check_string(r, args, count, 0, NULL, "clipboard text");
+    char *html =
+        rich ? zx_check_string(r, args, count, 1, NULL, "clipboard HTML") : NULL;
+    int ok =
+        rich ? platform_clipboard_write_html(text, html) : platform_primary_write(text);
+    free(html);
+    free(text);
+    return zx_boolean(ok);
+  }
   if (command == CLIPBOARD_WRITE || command == CLIPBOARD_TEXT_WRITE) {
     return write_text(r, args, count);
   }

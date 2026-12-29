@@ -5,6 +5,15 @@ entry `api.c` links the portable client in `client.c` into the ZX image.
 Linux uses the window's X11 selection provider. The timed string service
 remains available on Linux, Android and the browser.
 
+## X11 selections
+
+`writeHtml(text, html)` offers UTF-8 plain text and `text/html` under one
+CLIPBOARD owner. The caller provides escaped HTML. A subsequent plain copy
+removes the HTML target. `writePrimary(text)` and `readPrimary()` address
+PRIMARY independently. Read returns an empty string for no selection and
+null on unsupported hosts. Writes return false if unsupported. These calls
+reuse the SDK's X11 selection provider and its incremental transfer path.
+
 ## Paste
 
 Call `beginPaste()` from a user gesture. If the result is `null`, poll

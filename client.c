@@ -27,6 +27,22 @@ zx_value clipboard_write(zx_value text) {
   return zxv_boolean(zxv_equal(host_call(CLIPBOARD_WRITE, &text, 1), zxv_boolean(1)));
 }
 
+zx_value clipboard_write_html(zx_value text, zx_value html) {
+  zx_value args[] = {text, html};
+  return zxv_boolean(
+      zxv_equal(host_call(CLIPBOARD_WRITE_HTML, args, 2), zxv_boolean(1)));
+}
+
+zx_value clipboard_write_primary(zx_value text) {
+  return zxv_boolean(
+      zxv_equal(host_call(CLIPBOARD_WRITE_PRIMARY, &text, 1), zxv_boolean(1)));
+}
+
+zx_value clipboard_read_primary(void) {
+  zx_value text = host_call(CLIPBOARD_READ_PRIMARY, NULL, 0);
+  return zxv_is_string(text) ? text : zxv_null();
+}
+
 zx_value clipboard_read(void) {
   zx_value text = host_call(CLIPBOARD_READ, NULL, 0);
   if (zxv_is_string(text)) {

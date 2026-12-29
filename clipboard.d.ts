@@ -62,4 +62,10 @@ export declare function hasText(): boolean;
 
 export declare function read(): string;
 
+export declare function readPrimary(): string | null;
+
+export declare function writePrimary(arg0: string): boolean;
+
+export declare function writeHtml(arg0: string, arg1: string): boolean;
+
 export declare function write(arg0: string): boolean;

@@ -18,6 +18,9 @@ static void zx_module_init(void) {
       "text: string; } | { ok: true; kind: \"image\"; path: string; } | { ok: "
       "true; kind: \"files\"; paths: string[]; };\n"
       "export declare const write: (text: string) => boolean;\n"
+      "export declare const writeHtml: (text: string, html: string) => boolean;\n"
+      "export declare const writePrimary: (text: string) => boolean;\n"
+      "export declare const readPrimary: () => string | null;\n"
       "export declare const read: () => string;\n"
       "export declare const hasText: () => boolean;\n"
       "export declare const copyDetached: (text: string, clearMilliseconds: "
@@ -36,6 +39,9 @@ static void zx_module_init(void) {
       "export declare const beginPaste: () => PasteResult;\n"
       "export declare const pasteResult: () => PasteResult;\n");
   zxv_export("write", zxv_import("./client.c", "clipboard_write"));
+  zxv_export("writeHtml", zxv_import("./client.c", "clipboard_write_html"));
+  zxv_export("writePrimary", zxv_import("./client.c", "clipboard_write_primary"));
+  zxv_export("readPrimary", zxv_import("./client.c", "clipboard_read_primary"));
   zxv_export("read", zxv_import("./client.c", "clipboard_read"));
   zxv_export("hasText", zxv_import("./client.c", "clipboard_has_text"));
   zxv_export("copyDetached", zxv_import("./client.c", "clipboard_copy_detached"));
